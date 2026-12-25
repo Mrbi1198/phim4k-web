@@ -11,7 +11,7 @@
   panel.querySelector("#histSlot").appendChild(w);
   w.classList.remove("hidden");
 
-  const wrap = nav.querySelector(".grid") || nav.firstElementChild || nav;
+  const wrap = nav;
   wrap.classList.add("xmas-nav-5");
 
   const btn = document.createElement("button");
