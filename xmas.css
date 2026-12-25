@@ -17,7 +17,7 @@ header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10p
 #xmas-snow { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
 .flake { position: absolute; top: -18px; color: rgba(255,255,255,.88); text-shadow: 0 0 6px rgba(255,255,255,.55); user-select: none; animation: xmas-fall linear infinite; }
 @keyframes xmas-fall { 0% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(18px, 50vh) rotate(180deg); } 100% { transform: translate(-10px, 108vh) rotate(360deg); opacity: .25; } }
-#xmas-santa { position: fixed; top: 8px; left: -120px; z-index: 61; font-size: 18px; pointer-events: none; filter: drop-shadow(0 0 6px rgba(250,204,21,.6)); animation: xmas-fly 18s linear infinite; }
+#xmas-santa { position: fixed; top: 2px; font-size: 14px; opacity: .9; left: -120px; z-index: 61; font-size: 18px; pointer-events: none; filter: drop-shadow(0 0 6px rgba(250,204,21,.6)); animation: xmas-fly 18s linear infinite; }
 @keyframes xmas-fly { 0% { transform: translateX(-10vw); opacity: 0; } 5%, 90% { opacity: 1; } 100% { transform: translateX(120vw); opacity: 0; } }
 .group:hover, article:hover { box-shadow: 0 0 18px rgba(250,204,21,.22), 0 0 8px rgba(239,68,68,.28); border-radius: 10px; }
 @media (min-width: 768px) { #videoModal > div, .max-w-3xl, .max-w-4xl { max-width: 1020px !important; } }
@@ -35,3 +35,7 @@ nav { background: rgba(10,14,20,.92) !important; backdrop-filter: blur(14px) !im
 #btnModeHls ~ * , #playerStatus { max-width: 100% !important; }
 #btnOpenDirect { white-space: nowrap !important; }
 #playerStatus:parent, div:has(> #playerStatus) { flex-wrap: wrap !important; row-gap: 6px !important; }
+
+.flake { background: #fff !important; border-radius: 50% !important; box-shadow: 0 0 6px rgba(255,255,255,.8) !important; color: transparent !important; width: 5px; height: 5px; }
+section:has(> div > div > img[onerror]), div:has(> div > div > span) { }
+@media (min-width: 1024px) { div[style*="height:220px"] { width: 100% !important; max-width: 100% !important; } }

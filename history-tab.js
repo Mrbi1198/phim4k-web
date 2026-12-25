@@ -16,7 +16,7 @@
   const btn = document.createElement("button");
   btn.type = "button"; btn.id = "navHistoryBtn";
   btn.className = "flex flex-col items-center justify-center gap-0.5 text-[10px] text-neutral-400 py-1.5 w-full";
-  btn.innerHTML = '<span style="font-size:15px;line-height:1">🕒</span><span>Lịch sử</span>';
+  btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Lịch sử</span>';
   nav.appendChild(btn);
 
   const modal = () => document.getElementById("playerVideo")?.closest(".fixed");
