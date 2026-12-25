@@ -26,3 +26,12 @@ header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10p
 #historyPage #watchHistorySection { background: transparent !important; border: none !important; padding: 0 !important; }
 #historyPage #watchHistoryList { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; overflow: visible !important; }
 #historyPage #watchHistoryList > div { width: 100% !important; min-width: 0 !important; }
+
+nav { background: rgba(10,14,20,.92) !important; backdrop-filter: blur(14px) !important; border-top: 1px solid rgba(250,204,21,.18) !important; z-index: 55 !important; }
+.xmas-nav-5 { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; align-items: center !important; width: 100% !important; }
+#historyPage { z-index: 50 !important; background: radial-gradient(circle at top, #182b2e 0%, #0b0f14 60%, #07090d 100%) !important; }
+#playerStatus { white-space: normal !important; font-size: 11px !important; line-height: 1.2; text-align: center; }
+#btnModeHls, #btnModeNguonc, #btnModeEmbed { flex-shrink: 0; }
+#btnModeHls ~ * , #playerStatus { max-width: 100% !important; }
+#btnOpenDirect { white-space: nowrap !important; }
+#playerStatus:parent, div:has(> #playerStatus) { flex-wrap: wrap !important; row-gap: 6px !important; }
