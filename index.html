@@ -36,6 +36,11 @@
     }
     .sug-row:active, .sug-row:hover { background: #27272a; }
   </style>
+<link rel="preconnect" href="https://phimapi.com" crossorigin>
+  <link rel="preconnect" href="https://phimimg.com" crossorigin>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+  <link rel="preconnect" href="https://phim.nguonc.com" crossorigin>
+  <link rel="preconnect" href="https://embed3.streamc.xyz" crossorigin>
 </head>
 <body class="pb-24">
 
@@ -157,9 +162,19 @@
 
       <!-- Trình phát Video -->
       <div class="relative aspect-video bg-black rounded-lg overflow-hidden border border-neutral-800 mb-4">
-        <iframe id="playerIframe" class="w-full h-full" src="" frameborder="0" allowfullscreen referrerpolicy="no-referrer"></iframe>
+        <video id="playerVideo" class="w-full h-full bg-black" controls playsinline preload="auto"></video>
+        <iframe id="playerIframe" class="w-full h-full hidden" src="" frameborder="0" allowfullscreen referrerpolicy="no-referrer"></iframe>
       </div>
 
+      <div class="flex items-center justify-between gap-2 mb-3 text-xs">
+        <div class="flex items-center gap-2">
+          <button id="btnModeHls" onclick="switchPlayerMode('hls')" class="px-2.5 py-1 rounded bg-yellow-400 text-black font-semibold">⚡ Nhanh (HLS)</button>
+          <button id="btnModeNguonc" onclick="switchPlayerMode('nguonc')" class="px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-300 font-medium">🌍 NguonC (KR)</button>
+          <button id="btnModeEmbed" onclick="switchPlayerMode('embed')" class="px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-300 font-medium">KK Embed</button>
+        </div>
+        <a id="btnOpenDirect" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 py-1 rounded bg-emerald-500 text-black font-semibold whitespace-nowrap">↗ Mở xem</a>
+        <span id="playerStatus" class="text-[11px] text-neutral-400 truncate"></span>
+      </div>
       <h1 id="modalTitle" class="text-lg font-bold text-white mb-1"></h1>
       <p id="modalSub" class="text-xs text-neutral-400 mb-3"></p>
       
@@ -255,10 +270,10 @@
       if (currentMode === 'home') {
         url = `https://phimapi.com/danh-sach/phim-moi-cap-nhat?page=${currentPage}`;
       } else if (currentMode === 'category') {
-        url = `https://phimapi.com/v1/api/danh-sach/${currentQuery}?page=${currentPage}&limit=24&_t=1793867387`;
+        url = `https://phimapi.com/v1/api/danh-sach/${currentQuery}?page=${currentPage}&limit=24`;
       } else if (currentMode === 'search') {
         // API tim kiem cua phimapi chi nhan keyword va limit
-        url = `https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(currentQuery)}&limit=24&_t=1793867387`;
+        url = `https://phimapi.com/v1/api/tim-kiem?keyword=${encodeURIComponent(currentQuery)}&limit=24`;
       }
 
       try {
@@ -394,35 +409,234 @@
         const eps = data?.episodes?.[0]?.server_data || [];
 
         title.innerText = m.name;
+        window.__currentSlug = slug;
+        window.__currentTitle = m.name;
+        window.__nguoncCache = null;
         sub.innerText = `${m.origin_name || ""} • ${m.year} • ${m.time || ""}`;
         desc.innerHTML = m.content || "Chưa có tóm tắt cho phim này.";
         document.getElementById("modalQuality").innerText = m.quality || "FHD";
 
         if (eps.length > 0) {
-          iframe.src = eps[0].link_embed;
+          window.__currentEps = eps;
+          window.__currentEpIdx = 0;
+          window.__playerMode = eps[0].link_m3u8 ? "hls" : "embed";
           epList.innerHTML = eps.map((ep, idx) => `
-            <button onclick="playEp('${ep.link_embed}', this)"
-              class="ep-btn text-xs px-3 py-1.5 rounded bg-neutral-800 border border-neutral-700 text-neutral-300 font-medium ${idx === 0 ? 'bg-yellow-400 text-black border-yellow-400' : ''}">
+            <button onclick="playEpIdx(${idx}, this)"
+              class="ep-btn text-xs px-3 py-1.5 rounded font-medium ${idx === 0 ? 'bg-yellow-400 text-black border border-yellow-400 font-bold' : 'bg-neutral-800 border border-neutral-700 text-neutral-300'}">
               ${ep.name}
             </button>
           `).join("");
+          startPlayback(0, window.__playerMode);
         }
       } catch (err) {
         title.innerText = "Lỗi nạp phim, vui lòng thử lại!";
       }
     }
 
-    function playEp(link, btn) {
-      document.getElementById("playerIframe").src = link;
+    window.__hlsInstance = null;
+    window.__currentEps = [];
+    window.__currentEpIdx = 0;
+    window.__playerMode = "hls";
+
+    function destroyHls() {
+      if (window.__hlsInstance) {
+        try { window.__hlsInstance.destroy(); } catch (e) {}
+        window.__hlsInstance = null;
+      }
+      const video = document.getElementById("playerVideo");
+      if (video) {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      }
+    }
+
+    function setDirectLink(url) {
+      const a = document.getElementById("btnOpenDirect");
+      if (!a) return;
+      if (url) { a.href = url; a.classList.remove("hidden"); }
+      else { a.classList.add("hidden"); a.href = "#"; }
+    }
+    function updateModeButtons(mode, statusText) {
+      const bHls = document.getElementById("btnModeHls");
+      const bNg = document.getElementById("btnModeNguonc");
+      const bEmb = document.getElementById("btnModeEmbed");
+      const st = document.getElementById("playerStatus");
+      const activeCls = "px-2.5 py-1 rounded bg-yellow-400 text-black font-semibold";
+      const idleCls = "px-2.5 py-1 rounded bg-neutral-800 border border-neutral-700 text-neutral-300 font-medium";
+      if (bHls) bHls.className = mode === "hls" ? activeCls : idleCls;
+      if (bNg) bNg.className = mode === "nguonc" ? activeCls : idleCls;
+      if (bEmb) bEmb.className = mode === "embed" ? activeCls : idleCls;
+      if (st && typeof statusText === "string") st.innerText = statusText;
+    }
+
+    async function loadNguoncAndPlay(epIdx) {
+      const video = document.getElementById("playerVideo");
+      const iframe = document.getElementById("playerIframe");
+      const epList = document.getElementById("episodeList");
+      destroyHls();
+      video.classList.add("hidden");
+      iframe.classList.remove("hidden");
+      window.__playerMode = "nguonc";
+      updateModeButtons("nguonc", "Đang tải từ NguonC...");
+
+      try {
+        let data = window.__nguoncCache;
+        if (!data) {
+          let slug = window.__currentSlug || "";
+          let res = await fetch(`https://phim.nguonc.com/api/film/${slug}`);
+          let j = res.ok ? await res.json() : null;
+          if (!j || !j.movie || !j.movie.episodes || !j.movie.episodes.length) {
+            const kw = encodeURIComponent(window.__currentTitle || slug.replace(/-/g, " "));
+            const sres = await fetch(`https://phim.nguonc.com/api/films/search?keyword=${kw}`);
+            const sj = sres.ok ? await sres.json() : null;
+            const first = sj?.items?.[0];
+            if (first && first.slug) {
+              res = await fetch(`https://phim.nguonc.com/api/film/${first.slug}`);
+              j = res.ok ? await res.json() : null;
+            }
+          }
+          data = j?.movie || null;
+          window.__nguoncCache = data;
+        }
+        const servers = data?.episodes || [];
+        const items = servers[0]?.items || [];
+        if (!items.length) {
+          updateModeButtons("nguonc", "NguonC chưa có phim này");
+          return;
+        }
+        const pick = items[epIdx] || items[0];
+        iframe.src = pick.embed || "";
+        setDirectLink(pick.embed || "");
+        window.__nguoncItems = items;
+        if (epList) {
+          epList.innerHTML = items.map((it, i) => `
+            <button onclick="playNguoncEp(${i}, this)"
+              class="ep-btn text-xs px-3 py-1.5 rounded font-medium ${(it === pick) ? 'bg-yellow-400 text-black border border-yellow-400 font-bold' : 'bg-neutral-800 border border-neutral-700 text-neutral-300'}">
+              ${it.name}
+            </button>
+          `).join("");
+        }
+        updateModeButtons("nguonc", "NguonC • " + (servers[0]?.server_name || "Vietsub"));
+      } catch (e) {
+        updateModeButtons("nguonc", "Lỗi tải NguonC");
+      }
+    }
+
+    function playNguoncEp(idx, btn) {
+      const it = (window.__nguoncItems || [])[idx];
+      if (!it) return;
+      window.__currentEpIdx = idx;
+      document.getElementById("playerIframe").src = it.embed || "";
+      setDirectLink(it.embed || "");
       document.querySelectorAll(".ep-btn").forEach(b => {
         b.className = "ep-btn text-xs px-3 py-1.5 rounded bg-neutral-800 border border-neutral-700 text-neutral-300 font-medium";
       });
-      btn.className = "ep-btn text-xs px-3 py-1.5 rounded bg-yellow-400 text-black border-yellow-400 font-bold";
+      if (btn) btn.className = "ep-btn text-xs px-3 py-1.5 rounded bg-yellow-400 text-black border border-yellow-400 font-bold";
+    }
+
+    function startPlayback(idx, mode) {
+      if (mode === "nguonc") {
+        loadNguoncAndPlay(idx);
+        return;
+      }
+      const ep = window.__currentEps[idx];
+      if (!ep) return;
+      const video = document.getElementById("playerVideo");
+      const iframe = document.getElementById("playerIframe");
+      destroyHls();
+      iframe.src = "";
+
+      const useHls = mode === "hls" && ep.link_m3u8;
+      if (useHls) {
+        window.__playerMode = "hls";
+        iframe.classList.add("hidden");
+        video.classList.remove("hidden");
+        updateModeButtons("hls", "Đang tải luồng nhanh...");
+
+        if (window.Hls && Hls.isSupported()) {
+          const hls = new Hls({
+            enableWorker: true,
+            lowLatencyMode: false,
+            startLevel: 0,
+            testBandwidth: false,
+            startFragPrefetch: true,
+            maxBufferLength: 20,
+            maxMaxBufferLength: 40,
+            backBufferLength: 10,
+            maxBufferSize: 30 * 1000 * 1000,
+            fragLoadingTimeOut: 30000,
+            manifestLoadingTimeOut: 20000,
+            fragLoadingMaxRetry: 8,
+            fragLoadingRetryDelay: 500
+          });
+          window.__hlsInstance = hls;
+          hls.loadSource(ep.link_m3u8);
+          hls.attachMedia(video);
+          video.onwaiting = () => updateModeButtons("hls", "Đang đệm video...");
+          video.onplaying = () => updateModeButtons("hls", "▶ Đang phát");
+          video.onprogress = () => {
+            if (video.buffered.length > 0) {
+              const end = Math.round(video.buffered.end(video.buffered.length - 1) - video.currentTime);
+              if (end >= 0 && !video.paused) updateModeButtons("hls", `▶ Đang phát (đệm ${end}s)`);
+            }
+          };
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            updateModeButtons("hls", "HLS sẵn sàng");
+            video.play().catch(() => {});
+          });
+          hls.on(Hls.Events.ERROR, (ev, data) => {
+            if (data.fatal) {
+              if (data.details === "manifestLoadError" || data.details === "manifestLoadTimeOut") {
+                loadNguoncAndPlay(idx);
+              } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                hls.startLoad();
+              } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                hls.recoverMediaError();
+              } else {
+                loadNguoncAndPlay(idx);
+              }
+            }
+          });
+        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+          video.src = ep.link_m3u8;
+          video.addEventListener("loadedmetadata", () => {
+            updateModeButtons("hls", "HLS sẵn sàng");
+            video.play().catch(() => {});
+          }, { once: true });
+        } else {
+          loadNguoncAndPlay(idx);
+        }
+      } else {
+        window.__playerMode = "embed";
+        video.classList.add("hidden");
+        iframe.classList.remove("hidden");
+        iframe.src = ep.link_embed || "";
+        setDirectLink(ep.link_embed || "");
+        updateModeButtons("embed", "Đang dùng KK Embed");
+      }
+    }
+
+    function switchPlayerMode(mode) {
+      startPlayback(window.__currentEpIdx, mode);
+    }
+
+    function playEpIdx(idx, btn) {
+      window.__currentEpIdx = idx;
+      document.querySelectorAll(".ep-btn").forEach(b => {
+        b.className = "ep-btn text-xs px-3 py-1.5 rounded bg-neutral-800 border border-neutral-700 text-neutral-300 font-medium";
+      });
+      if (btn) {
+        btn.className = "ep-btn text-xs px-3 py-1.5 rounded bg-yellow-400 text-black border border-yellow-400 font-bold";
+      }
+      startPlayback(idx, window.__playerMode);
     }
 
     function closeModal() {
       document.getElementById("movieModal").classList.add("hidden");
+      destroyHls();
       document.getElementById("playerIframe").src = "";
+      setDirectLink("");
     }
 
     function toggleSearch() {
