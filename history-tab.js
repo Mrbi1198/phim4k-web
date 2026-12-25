@@ -44,3 +44,54 @@
     if (e.target.closest("[onclick*='openMovie']")) close();
   });
 })();
+
+(()=>{
+  const modal = () => document.getElementById("playerVideo")?.closest(".fixed");
+  const isOpen = el => el && !el.classList.contains("hidden");
+  const cleanHash = () => {
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  };
+  let skipPop = false;
+
+  if (typeof window.openMovie === "function") {
+    const _om = window.openMovie;
+    window.openMovie = function(...args) {
+      if (location.hash !== "#xem-phim") history.pushState({ view: "player" }, "", "#xem-phim");
+      return _om.apply(this, args);
+    };
+  }
+  if (typeof window.closeModal === "function") {
+    const _cm = window.closeModal;
+    window.closeModal = function(...args) {
+      const r = _cm.apply(this, args);
+      if (!skipPop && location.hash === "#xem-phim") cleanHash();
+      return r;
+    };
+  }
+
+  const hBtn = document.getElementById("navHistoryBtn");
+  const hPage = document.getElementById("historyPage");
+  if (hBtn) hBtn.addEventListener("click", () => {
+    if (location.hash !== "#lich-su") history.pushState({ view: "history" }, "", "#lich-su");
+  });
+  document.getElementById("histBack")?.addEventListener("click", () => {
+    if (location.hash === "#lich-su") cleanHash();
+  });
+
+  window.addEventListener("popstate", () => {
+    const m = modal();
+    if (isOpen(m)) {
+      skipPop = true;
+      if (typeof window.closeModal === "function") window.closeModal();
+      else m.classList.add("hidden");
+      skipPop = false;
+      return;
+    }
+    if (isOpen(hPage)) {
+      hPage.classList.add("hidden");
+      hBtn?.classList.remove("text-yellow-400", "font-bold");
+      hBtn?.classList.add("text-neutral-400");
+    }
+  });
+  cleanHash();
+})();
