@@ -50,7 +50,7 @@
     <div class="flex items-center justify-between">
       <div onclick="goHome()" class="flex items-center gap-2 cursor-pointer">
         <span class="text-xl font-black tracking-wider text-white">PHIM</span>
-        <span class="bg-yellow-400 text-black text-xs font-black px-1.5 py-0.5 rounded">4K</span>
+        <span class="bg-yellow-400 text-black text-xs font-black px-1.5 py-0.5 rounded">4K</span><span class="xmas-brand"></span>
       </div>
       <button onclick="toggleSearch()" class="text-neutral-400 hover:text-white text-lg p-1">
         <i class="fa-solid fa-magnifying-glass"></i>
@@ -99,6 +99,7 @@
     </section>
     <!-- HISTORY_SECTION_END -->
 </header>
+<div id="xmas-bar">🎄 Giáng Sinh An Lành • Chúc bạn xem phim vui vẻ 🎅</div>
 
 
   <!-- Banner nổi bật (Chỉ hiện ở Trang chủ) -->
@@ -783,7 +784,8 @@
     setTimeout(renderWH, 500);
     </script>
     <!-- HISTORY_FIX_END -->
-<div id="xmas-snow"></div><script>(()=>{const s=document.getElementById("xmas-snow");for(let i=0;i<22;i++){const e=document.createElement("span");e.className="flake";e.textContent=i%3?"•":"❄";e.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*10}px;animation-duration:${7+Math.random()*8}s;animation-delay:${-Math.random()*10}s`;s.appendChild(e)}})();</script>
+
+<div id="xmas-snow"></div><div id="xmas-santa">🎅🦌✨</div><script>(()=>{const s=document.getElementById("xmas-snow"),c=["❄","❅","•","✦"];for(let i=0;i<40;i++){const e=document.createElement("span");e.className="flake";e.textContent=c[i%c.length];e.style.cssText=`left:${Math.random()*100}%;font-size:${7+Math.random()*13}px;opacity:${.4+Math.random()*.55};animation-duration:${6+Math.random()*9}s;animation-delay:${-Math.random()*12}s`;s.appendChild(e)}})();</script>
 </body>
 </html>
 <!-- autodeploy-test-phim -->
