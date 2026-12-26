@@ -39,3 +39,6 @@ nav { background: rgba(10,14,20,.92) !important; backdrop-filter: blur(14px) !im
 .flake { background: #fff !important; border-radius: 50% !important; box-shadow: 0 0 6px rgba(255,255,255,.8) !important; color: transparent !important; width: 5px; height: 5px; }
 section:has(> div > div > img[onerror]), div:has(> div > div > span) { }
 @media (min-width: 1024px) { div[style*="height:220px"] { width: 100% !important; max-width: 100% !important; } }
+
+#xmasHero { width: 100% !important; max-width: 100% !important; }
+@media (min-width: 768px) { #xmasHero { height: 320px !important; } }
